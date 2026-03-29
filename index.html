@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruberto IT - Event Shield</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root { --primary: #28a745; --dark: #1a1a1b; --light: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 15px; text-align: center; }
+        .container { max-width: 450px; margin: auto; background: var(--light); padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .brand { color: var(--primary); font-weight: bold; letter-spacing: 1px; margin-bottom: 10px; font-size: 14px; }
+        h1 { color: var(--dark); margin: 5px 0 20px 0; font-size: 20px; }
+        #reader { width: 100%; border-radius: 15px; overflow: hidden; background: #000; margin-bottom: 20px; }
+        #result-box { padding: 15px; border-radius: 10px; min-height: 60px; font-weight: bold; margin-bottom: 20px; border: 2px dashed #ccc; }
+        .success { background: #d4edda; color: #155724; border: 2px solid #28a745 !important; }
+        .warning { background: #fff3cd; color: #856404; border: 2px solid #ffc107 !important; }
+        .error { background: #f8d7da; color: #721c24; border: 2px solid #dc3545 !important; }
+        .stats { display: flex; justify-content: space-around; background: #eee; padding: 10px; border-radius: 10px; margin-bottom: 20px; }
+        .btn-start { background: #007bff; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 18px; font-weight: bold; width: 100%; cursor: pointer; margin-bottom: 15px; }
+        .btn-reset { background: #6c757d; color: white; border: none; padding: 10px; border-radius: 5px; width: 100%; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="brand">RUBERTO IT SOLUTIONS</div>
+    <h1>Maria's 60th Birthday</h1>
+
+    <button class="btn-start" id="start-btn" onclick="initScanner()">📸 START SCANNER</button>
+
+    <div id="reader"></div>
+    <div id="result-box">Tap "Start Scanner" to begin...</div>
+
+    <div class="stats">
+        <div>Invited: <b id="total-inv">10</b></div>
+        <div>Checked In: <b id="total-in">0</b></div>
+    </div>
+
+    <button class="btn-reset" onclick="location.reload()">Reset System</button>
+</div>
+
+<script>
+    // --- GUEST DATABASE ---
+    let guestDatabase = {
+        "MB60-2026-001": { name: "Maria (Host)", status: "Invited" },
+        "MB60-2026-002": { name: "Guest Two", status: "Invited" },
+        "MB60-2026-003": { name: "Guest Three", status: "Invited" },
+        "MB60-2026-004": { name: "Guest Four", status: "Invited" },
+        "MB60-2026-005": { name: "Guest Five", status: "Invited" },
+        "MB60-2026-006": { name: "Guest Six", status: "Invited" },
+        "MB60-2026-007": { name: "Guest Seven", status: "Invited" },
+        "MB60-2026-008": { name: "Guest Eight", status: "Invited" },
+        "MB60-2026-009": { name: "Guest Nine", status: "Invited" },
+        "MB60-2026-010": { name: "Guest Ten", status: "Invited" }
+    };
+
+    const resultBox = document.getElementById('result-box');
+    const totalInLabel = document.getElementById('total-in');
+    const startBtn = document.getElementById('start-btn');
+    let html5QrCode;
+
+    function initScanner() {
+        startBtn.style.display = 'none'; // Hide button once clicked
+        resultBox.innerHTML = "Initializing camera...";
+        
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+        html5QrCode.start(
+            { facingMode: "environment" }, 
+            config, 
+            (decodedText) => {
+                html5QrCode.pause();
+                processCheckIn(decodedText.trim());
+                setTimeout(() => { html5QrCode.resume(); }, 2500);
+            }
+        ).catch(err => {
+            resultBox.innerHTML = "❌ Camera Error: Make sure you are using HTTPS and allowed permissions.";
+            resultBox.className = "error";
+            startBtn.style.display = 'block';
+        });
+    }
+
+    function processCheckIn(id) {
+        if (guestDatabase[id]) {
+            let guest = guestDatabase[id];
+            if (guest.status === "Invited") {
+                guest.status = "Checked-In";
+                resultBox.className = "success";
+                resultBox.innerHTML = "✅ ACCESS GRANTED<br>" + guest.name + " (" + id + ")";
+                updateStats();
+            } else {
+                resultBox.className = "warning";
+                resultBox.innerHTML = "⚠️ ALREADY SCANNED<br>" + guest.name;
+            }
+        } else {
+            resultBox.className = "error";
+            resultBox.innerHTML = "❌ INVALID TICKET<br>ID: " + id;
+        }
+    }
+
+    function updateStats() {
+        let count = Object.values(guestDatabase).filter(g => g.status === "Checked-In").length;
+        totalInLabel.innerText = count;
+    }
+</script>
+
+</body>
+</html>
